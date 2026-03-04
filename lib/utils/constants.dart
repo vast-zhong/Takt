@@ -45,10 +45,12 @@ class TrainingConfig {
   AppTrainingMode mode;
   int customIntervalBeats; // for custom mode
   bool isRandomOrder;
+  String selectedKey; // Selected Key (e.g. 'C', 'G', 'All')
 
   TrainingConfig({
     this.mode = AppTrainingMode.oneBar,
     this.customIntervalBeats = 4,
     this.isRandomOrder = true,
+    this.selectedKey = 'All',
   });
 }

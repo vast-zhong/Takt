@@ -54,6 +54,29 @@ class ChordProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  void updateKey(String key) {
+    if (_trainingConfig.selectedKey == key) return;
+    
+    _trainingConfig.selectedKey = key;
+    
+    // Refresh active chords based on new key
+    if (key == 'All') {
+      _activeChords = List.from(_allChords);
+    } else {
+      _activeChords = ChordDatabase.getChordsByKey(key);
+    }
+    
+    // Pick a new chord from the new pool
+    _pickNextChord();
+    
+    // If currently displayed chord is not in the new key, maybe switch immediately?
+    // Let's just update next chord. Current chord remains until switch.
+    // Or better: force a switch if the user explicitly changed settings.
+    _switchToNext(); // This will make the change feel responsive.
+    
+    notifyListeners();
+  }
+
   void _handleBeat(int totalBeats, int timeSignature) {
     bool shouldSwitch = false;
     
