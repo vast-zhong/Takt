@@ -30,7 +30,7 @@ class MetronomeProvider extends ChangeNotifier {
     _config = _config.copyWith(bpm: bpm);
     _saveSettings();
     if (_config.isPlaying) {
-      _engine.start(_config.bpm, _onBeat);
+      _engine.start(_config.bpm, _config.timeSignature, _onBeat);
     }
     notifyListeners();
   }
@@ -38,6 +38,10 @@ class MetronomeProvider extends ChangeNotifier {
   void updateTimeSignature(int signature) {
     _config = _config.copyWith(timeSignature: signature);
     _saveSettings();
+    // Restart if playing to update the strong beat logic
+    if (_config.isPlaying) {
+      _engine.start(_config.bpm, _config.timeSignature, _onBeat);
+    }
     notifyListeners();
   }
 
@@ -52,7 +56,7 @@ class MetronomeProvider extends ChangeNotifier {
     _config = _config.copyWith(isPlaying: isPlaying, currentBeat: 1);
     
     if (isPlaying) {
-      _engine.start(_config.bpm, _onBeat);
+      _engine.start(_config.bpm, _config.timeSignature, _onBeat);
     } else {
       _engine.stop();
     }

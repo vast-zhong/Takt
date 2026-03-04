@@ -150,7 +150,7 @@ class MetronomeControl extends StatelessWidget {
                     ),
 
                     // Beat Indicator
-                    _buildBeatIndicator(config),
+                    BeatIndicator(config: config),
                   ],
                 ),
               ],
@@ -192,12 +192,66 @@ class MetronomeControl extends StatelessWidget {
       ),
     );
   }
+}
 
-  Widget _buildBeatIndicator(MetronomeConfig config) {
-    // Determine color based on beat
+class BeatIndicator extends StatefulWidget {
+  final MetronomeConfig config;
+
+  const BeatIndicator({Key? key, required this.config}) : super(key: key);
+
+  @override
+  State<BeatIndicator> createState() => _BeatIndicatorState();
+}
+
+class _BeatIndicatorState extends State<BeatIndicator>
+    with SingleTickerProviderStateMixin {
+  late AnimationController _controller;
+  late Animation<double> _scaleAnimation;
+  int _lastBeat = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 150), // Smooth expansion
+    );
+
+    _scaleAnimation = Tween<double>(
+      begin: 1.0,
+      end: 1.3,
+    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeOutQuad));
+
+    _controller.addStatusListener((status) {
+      if (status == AnimationStatus.completed) {
+        _controller.reverse(); // Smooth return
+      }
+    });
+  }
+
+  @override
+  void didUpdateWidget(BeatIndicator oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.config.isPlaying &&
+        widget.config.currentBeat == 1 &&
+        _lastBeat != 1) {
+      // Trigger animation on first beat
+      _controller.forward(from: 0.0);
+    }
+    _lastBeat = widget.config.currentBeat;
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     Color color = Colors.white.withOpacity(0.1);
-    if (config.isPlaying) {
-      if (config.currentBeat == 1) {
+    if (widget.config.isPlaying) {
+      if (widget.config.currentBeat == 1) {
         color = const Color(0xFFE74C3C); // Red for strong beat
       } else {
         color = const Color(
@@ -206,21 +260,24 @@ class MetronomeControl extends StatelessWidget {
       }
     }
 
-    return Container(
-      width: 36,
-      height: 36,
-      decoration: BoxDecoration(
-        color: color,
-        shape: BoxShape.circle,
-        border: Border.all(color: Colors.white.withOpacity(0.1), width: 1.5),
-      ),
-      child: Center(
-        child: Text(
-          config.isPlaying ? '${config.currentBeat}' : '-',
-          style: TextStyle(
-            color: Colors.white.withOpacity(0.9),
-            fontWeight: FontWeight.bold,
-            fontSize: 14,
+    return ScaleTransition(
+      scale: _scaleAnimation,
+      child: Container(
+        width: 36,
+        height: 36,
+        decoration: BoxDecoration(
+          color: color,
+          shape: BoxShape.circle,
+          border: Border.all(color: Colors.white.withOpacity(0.1), width: 1.5),
+        ),
+        child: Center(
+          child: Text(
+            widget.config.isPlaying ? '${widget.config.currentBeat}' : '-',
+            style: TextStyle(
+              color: Colors.white.withOpacity(0.9),
+              fontWeight: FontWeight.bold,
+              fontSize: 14,
+            ),
           ),
         ),
       ),

@@ -10,7 +10,7 @@ class AudioService {
     await _player.setReleaseMode(ReleaseMode.stop);
   }
 
-  Future<void> playTick(String soundType) async {
+  Future<void> playTick(String soundType, {bool isStrong = false}) async {
     String source;
     switch (soundType) {
       case 'woodblock':
@@ -29,6 +29,16 @@ class AudioService {
       if (_player.state == PlayerState.playing) {
         await _player.stop();
       }
+      
+      // Adjust volume and pitch for strong beat to make it distinct and crisp
+      if (isStrong) {
+        await _player.setVolume(1.0);
+        await _player.setPlaybackRate(1.5); // Higher pitch for crispness
+      } else {
+        await _player.setVolume(0.6);
+        await _player.setPlaybackRate(1.0); // Normal pitch
+      }
+      
       await _player.play(AssetSource(source));
     } catch (e) {
       debugPrint('Error playing sound ($source): $e');

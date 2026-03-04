@@ -8,10 +8,10 @@ class MetronomeEngine {
   
   MetronomeEngine(this._audioService);
 
-  void start(int bpm, Function(int) onBeat) {
+  void start(int bpm, int timeSignature, Function(int) onBeat) {
     stop();
     
-    // 计算间隔 (毫秒)
+    // Calculate interval (ms)
     // 60,000 ms / BPM = ms per beat
     int intervalMs = (60000 / bpm).round();
     int beatCount = 0;
@@ -19,13 +19,22 @@ class MetronomeEngine {
     _timer = Timer.periodic(Duration(milliseconds: intervalMs), (timer) {
       beatCount++;
       
-      // 播放声音
-      _audioService.playTick('tick'); 
+      // Determine if it's the first beat (strong beat)
+      // beatCount starts at 1
+      int beatInBar = ((beatCount - 1) % timeSignature) + 1;
+      bool isStrong = beatInBar == 1;
       
-      // 触感反馈
-      HapticFeedback.lightImpact();
+      // Play sound with strong beat indication
+      _audioService.playTick('tick', isStrong: isStrong); 
+      
+      // Haptic feedback (stronger for first beat)
+      if (isStrong) {
+        HapticFeedback.mediumImpact();
+      } else {
+        HapticFeedback.lightImpact();
+      }
 
-      // 回调更新UI
+      // Callback to update UI
       onBeat(beatCount);
     });
   }
