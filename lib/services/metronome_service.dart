@@ -8,34 +8,40 @@ class MetronomeEngine {
   
   MetronomeEngine(this._audioService);
 
-  void start(int bpm, int timeSignature, Function(int) onBeat) {
+  void start(
+    int bpm,
+    int timeSignature,
+    String weakBeatSoundType,
+    String strongBeatSoundType,
+    bool vibrationEnabled,
+    Function(int) onBeat,
+  ) {
     stop();
-    
-    // Calculate interval (ms)
-    // 60,000 ms / BPM = ms per beat
-    int intervalMs = (60000 / bpm).round();
+
+    final int intervalMs = (60000 / bpm).round();
     int beatCount = 0;
-
-    _timer = Timer.periodic(Duration(milliseconds: intervalMs), (timer) {
+    void emitBeat() {
       beatCount++;
-      
-      // Determine if it's the first beat (strong beat)
-      // beatCount starts at 1
-      int beatInBar = ((beatCount - 1) % timeSignature) + 1;
-      bool isStrong = beatInBar == 1;
-      
-      // Play sound with strong beat indication
-      _audioService.playTick('tick', isStrong: isStrong); 
-      
-      // Haptic feedback (stronger for first beat)
-      if (isStrong) {
-        HapticFeedback.mediumImpact();
-      } else {
-        HapticFeedback.lightImpact();
+      final int beatInBar = ((beatCount - 1) % timeSignature) + 1;
+      final bool isStrong = beatInBar == 1;
+      _audioService.playTick(
+        weakBeatSoundType: weakBeatSoundType,
+        strongBeatSoundType: strongBeatSoundType,
+        isStrong: isStrong,
+      );
+      if (vibrationEnabled) {
+        if (isStrong) {
+          HapticFeedback.mediumImpact();
+        } else {
+          HapticFeedback.lightImpact();
+        }
       }
-
-      // Callback to update UI
       onBeat(beatCount);
+    }
+
+    emitBeat();
+    _timer = Timer.periodic(Duration(milliseconds: intervalMs), (_) {
+      emitBeat();
     });
   }
 

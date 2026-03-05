@@ -41,6 +41,12 @@ dependencies:
   audioplayers: ^6.6.0
   fl_chart: ^1.1.1
   google_fonts: ^8.0.2
+  flutter_launcher_icons: ^0.13.1
+
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: "assets/icons/takt.png"
 
 dev_dependencies:
   flutter_test:

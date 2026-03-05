@@ -207,13 +207,12 @@ class _BeatIndicatorState extends State<BeatIndicator>
     super.initState();
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 150), // Smooth expansion
+      duration: const Duration(milliseconds: 140),
     );
 
-    _scaleAnimation = Tween<double>(
-      begin: 1.0,
-      end: 1.3,
-    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeOutQuad));
+    _scaleAnimation = Tween<double>(begin: 1.0, end: 1.2).animate(
+      CurvedAnimation(parent: _controller, curve: Curves.easeOut),
+    );
 
     _controller.addStatusListener((status) {
       if (status == AnimationStatus.completed) {
@@ -225,11 +224,12 @@ class _BeatIndicatorState extends State<BeatIndicator>
   @override
   void didUpdateWidget(BeatIndicator oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.config.isPlaying &&
-        widget.config.currentBeat == 1 &&
-        _lastBeat != 1) {
-      // Trigger animation on first beat
+    final bool beatChanged = widget.config.currentBeat != _lastBeat;
+    if (widget.config.isPlaying && beatChanged && widget.config.currentBeat == 1) {
       _controller.forward(from: 0.0);
+    }
+    if (!widget.config.isPlaying) {
+      _controller.value = 0;
     }
     _lastBeat = widget.config.currentBeat;
   }

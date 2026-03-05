@@ -39,6 +39,8 @@ class StorageService {
     await prefs.setInt('bpm', config.bpm);
     await prefs.setInt('timeSignature', config.timeSignature);
     await prefs.setString('soundType', config.soundType);
+    await prefs.setString('strongBeatSoundType', config.strongBeatSoundType);
+    await prefs.setBool('vibrationEnabled', config.vibrationEnabled);
   }
 
   // Shared Preferences: Load Settings
@@ -48,6 +50,8 @@ class StorageService {
       bpm: prefs.getInt('bpm') ?? 60,
       timeSignature: prefs.getInt('timeSignature') ?? 4,
       soundType: prefs.getString('soundType') ?? 'tick',
+      strongBeatSoundType: prefs.getString('strongBeatSoundType') ?? 'woodblock',
+      vibrationEnabled: prefs.getBool('vibrationEnabled') ?? true,
     );
   }
 

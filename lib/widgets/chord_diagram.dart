@@ -1,3 +1,4 @@
+import 'dart:math';
 import 'package:flutter/material.dart';
 import '../models/chord_model.dart';
 
@@ -41,13 +42,6 @@ class ChordDiagram extends StatelessWidget {
               color: Colors.black87,
             ),
           ),
-          Text(
-            chord.displayName,
-            style: const TextStyle(
-              fontSize: 16,
-              color: Colors.black54,
-            ),
-          ),
           const SizedBox(height: 16),
           Expanded(
             child: CustomPaint(
@@ -74,14 +68,19 @@ class _ChordPainter extends CustomPainter {
 
     final double w = size.width;
     final double h = size.height;
+    final List<int> positiveFrets = chord.fingerPositions
+        .map((pos) => pos[1])
+        .where((fret) => fret > 0)
+        .toList();
+    final int baseFret = positiveFrets.isEmpty
+        ? 1
+        : positiveFrets.reduce(min).clamp(1, 24).toInt();
     
     // Grid Setup
     // 6 strings (vertical lines), 5 frets (horizontal lines) usually enough for basic chords
     // Plus a top nut line (thicker)
     
     final double stringSpacing = w / 5;
-    final double fretSpacing = h / 5; // Top space for open/mute indicators + 4 frets
-
     final double topMargin = h * 0.15; // Space for nut/indicators
     final double fretboardHeight = h - topMargin;
     final double fretHeight = fretboardHeight / 4; // 4 frets displayed
@@ -105,8 +104,7 @@ class _ChordPainter extends CustomPainter {
     for (int i = 0; i <= 4; i++) {
       double y = topMargin + (i * fretHeight);
       
-      // Nut (first line) is thicker
-      if (i == 0) {
+      if (i == 0 && baseFret == 1) {
         paint.strokeWidth = 4;
       } else {
         paint.strokeWidth = 2;
@@ -122,50 +120,27 @@ class _ChordPainter extends CustomPainter {
     // Reset stroke width
     paint.strokeWidth = 2;
 
-    // Draw Open/Muted Indicators (Above Nut)
     for (int i = 0; i < 6; i++) {
-      // Reverse index mapping here too
       double x = (5 - i) * stringSpacing;
       double y = topMargin - 15;
-      
       if (chord.mutedStrings[i]) {
-        // Draw X
         _drawX(canvas, Offset(x, y), 6);
       } else if (chord.openStrings[i]) {
-        // Draw O
         _drawO(canvas, Offset(x, y), 6);
       }
     }
 
-    // Draw Finger Positions
-    // fingerPositions: [stringIndex, fret]
     final dotPaint = Paint()..color = Colors.black;
-    final textPainter = TextPainter(
-      textDirection: TextDirection.ltr,
-    );
 
     for (var pos in chord.fingerPositions) {
       int stringIdx = pos[0];
       int fret = pos[1];
-      
-      if (fret > 0) {
-        // Reverse string index mapping
+
+      final int relativeFret = fret - baseFret + 1;
+      if (relativeFret >= 1 && relativeFret <= 4) {
         double x = (5 - stringIdx) * stringSpacing;
-        double y = topMargin + (fret * fretHeight) - (fretHeight / 2);
-        
-        // Draw Dot
+        double y = topMargin + (relativeFret * fretHeight) - (fretHeight / 2);
         canvas.drawCircle(Offset(x, y), stringSpacing * 0.35, dotPaint);
-        
-        // Draw Finger Number (Optional, if we had finger data)
-        // Since our model uses [string, fret] and doesn't explicitly store which finger (1-4),
-        // we might guess or just show the dot.
-        // The requirements say "清晰的手指位置标注（用1-4数字表示手指）".
-        // Our current model: fingerPositions: [[0,1], [1,2]...] just string/fret.
-        // To strictly follow requirements, we should update ChordModel to include finger number.
-        // For now, let's just draw the dot. Or assume the index in the list implies finger? No.
-        // Let's modify the paint to just show dots for now, as updating the model requires changing all data.
-        // Or we can overlay a number if we infer it, but that's error prone.
-        // Let's stick to dots.
       }
     }
   }

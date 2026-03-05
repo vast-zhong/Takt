@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/metronome_provider.dart';
 import '../providers/chord_provider.dart';
-import '../utils/constants.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({Key? key}) : super(key: key);
@@ -19,13 +18,43 @@ class SettingsScreen extends StatelessWidget {
           _buildSectionHeader('声音设置'),
           Consumer<MetronomeProvider>(
             builder: (context, provider, child) {
-              return ListTile(
-                title: const Text('节拍音色'),
-                subtitle: Text(provider.config.soundType),
-                trailing: const Icon(Icons.arrow_forward_ios, size: 16),
-                onTap: () {
-                  _showSoundSelectionDialog(context, provider);
-                },
+              return Column(
+                children: [
+                  ListTile(
+                    title: const Text('节拍音色'),
+                    subtitle: Text(_soundTypeLabel(provider.config.soundType)),
+                    trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+                    onTap: () {
+                      _showSoundSelectionDialog(
+                        context: context,
+                        title: '选择节拍音色',
+                        onSelected: provider.updateSoundType,
+                      );
+                    },
+                  ),
+                  ListTile(
+                    title: const Text('首拍音色'),
+                    subtitle: Text(
+                      _soundTypeLabel(provider.config.strongBeatSoundType),
+                    ),
+                    trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+                    onTap: () {
+                      _showSoundSelectionDialog(
+                        context: context,
+                        title: '选择首拍音色',
+                        onSelected: provider.updateStrongBeatSoundType,
+                      );
+                    },
+                  ),
+                  SwitchListTile(
+                    title: const Text('开启震动反馈'),
+                    subtitle: const Text('强拍和弱拍按节拍反馈震动'),
+                    value: provider.config.vibrationEnabled,
+                    onChanged: (value) {
+                      provider.updateVibrationEnabled(value);
+                    },
+                  ),
+                ],
               );
             },
           ),
@@ -106,33 +135,49 @@ class SettingsScreen extends StatelessWidget {
     );
   }
 
-  void _showSoundSelectionDialog(BuildContext context, MetronomeProvider provider) {
+  String _soundTypeLabel(String soundType) {
+    switch (soundType) {
+      case 'woodblock':
+        return '木质敲击';
+      case 'beep':
+        return '电子节拍';
+      case 'tick':
+      default:
+        return '经典节拍';
+    }
+  }
+
+  void _showSoundSelectionDialog({
+    required BuildContext context,
+    required String title,
+    required ValueChanged<String> onSelected,
+  }) {
     showDialog(
       context: context,
       builder: (context) {
         return SimpleDialog(
-          title: const Text('选择音色'),
+          title: Text(title),
           children: [
             SimpleDialogOption(
               onPressed: () {
-                provider.updateSoundType('tick');
+                onSelected('tick');
                 Navigator.pop(context);
               },
-              child: const Text('默认 (Tick)'),
+              child: const Text('经典节拍'),
             ),
             SimpleDialogOption(
               onPressed: () {
-                provider.updateSoundType('woodblock');
+                onSelected('woodblock');
                 Navigator.pop(context);
               },
-              child: const Text('木鱼 (Woodblock)'),
+              child: const Text('木质敲击'),
             ),
-             SimpleDialogOption(
+            SimpleDialogOption(
               onPressed: () {
-                provider.updateSoundType('beep');
+                onSelected('beep');
                 Navigator.pop(context);
               },
-              child: const Text('电子音 (Beep)'),
+              child: const Text('电子节拍'),
             ),
           ],
         );

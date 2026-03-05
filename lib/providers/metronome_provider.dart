@@ -29,25 +29,35 @@ class MetronomeProvider extends ChangeNotifier {
     if (bpm > 200) bpm = 200;
     _config = _config.copyWith(bpm: bpm);
     _saveSettings();
-    if (_config.isPlaying) {
-      _engine.start(_config.bpm, _config.timeSignature, _onBeat);
-    }
+    _restartIfPlaying();
     notifyListeners();
   }
 
   void updateTimeSignature(int signature) {
     _config = _config.copyWith(timeSignature: signature);
     _saveSettings();
-    // Restart if playing to update the strong beat logic
-    if (_config.isPlaying) {
-      _engine.start(_config.bpm, _config.timeSignature, _onBeat);
-    }
+    _restartIfPlaying();
     notifyListeners();
   }
 
   void updateSoundType(String type) {
     _config = _config.copyWith(soundType: type);
     _saveSettings();
+    _restartIfPlaying();
+    notifyListeners();
+  }
+
+  void updateStrongBeatSoundType(String type) {
+    _config = _config.copyWith(strongBeatSoundType: type);
+    _saveSettings();
+    _restartIfPlaying();
+    notifyListeners();
+  }
+
+  void updateVibrationEnabled(bool enabled) {
+    _config = _config.copyWith(vibrationEnabled: enabled);
+    _saveSettings();
+    _restartIfPlaying();
     notifyListeners();
   }
 
@@ -56,7 +66,14 @@ class MetronomeProvider extends ChangeNotifier {
     _config = _config.copyWith(isPlaying: isPlaying, currentBeat: 1);
     
     if (isPlaying) {
-      _engine.start(_config.bpm, _config.timeSignature, _onBeat);
+      _engine.start(
+        _config.bpm,
+        _config.timeSignature,
+        _config.soundType,
+        _config.strongBeatSoundType,
+        _config.vibrationEnabled,
+        _onBeat,
+      );
     } else {
       _engine.stop();
     }
@@ -79,6 +96,19 @@ class MetronomeProvider extends ChangeNotifier {
     
     // Broadcast total beats for other listeners (e.g. ChordProvider)
     _beatController.add(totalBeats);
+  }
+
+  void _restartIfPlaying() {
+    if (_config.isPlaying) {
+      _engine.start(
+        _config.bpm,
+        _config.timeSignature,
+        _config.soundType,
+        _config.strongBeatSoundType,
+        _config.vibrationEnabled,
+        _onBeat,
+      );
+    }
   }
 
   Future<void> _saveSettings() async {
